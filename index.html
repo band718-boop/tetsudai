@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>おてつだいノート（共有版）</title>
+  <style>
+    :root {
+      --primary-color: #ff922b;
+      --bg-color: #f8f9fa;
+      --card-bg: #ffffff;
+      --text-color: #343a40;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 16px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .container {
+      max-width: 400px;
+      margin: 0 auto;
+    }
+    .child-selector {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .child-btn {
+      flex: 1;
+      min-width: 80px;
+      padding: 8px;
+      border: 2px solid var(--primary-color);
+      background: #fff;
+      color: var(--primary-color);
+      border-radius: 12px;
+      font-weight: bold;
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .child-btn.active {
+      background: var(--primary-color);
+      color: white;
+    }
+    .settings-bar {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .sub-btn {
+      background: #e9ecef;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      color: #495057;
+      cursor: pointer;
+    }
+    .header {
+      text-align: center;
+      background: var(--card-bg);
+      padding: 16px;
+      border-radius: 16px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+      margin-bottom: 16px;
+    }
+    .total-score {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: var(--primary-color);
+      margin: 8px 0;
+    }
+    .card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .task-info {
+      display: flex;
+      flex-direction: column;
+    }
+    .task-title {
+      font-weight: bold;
+      font-size: 1.1rem;
+    }
+    .task-reward {
+      font-size: 0.9rem;
+      color: #868e96;
+    }
+    .btn-complete {
+      background-color: var(--primary-color);
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn-complete:active {
+      transform: scale(0.95);
+    }
+    .section-title {
+      font-weight: bold;
+      margin: 24px 0 12px 0;
+      font-size: 1rem;
+    }
+    .history-list {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 12px 16px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #f1f3f5;
+      font-size: 0.9rem;
+    }
+    .history-item:last-child {
+      border-bottom: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="settings-bar">
+    <button class="sub-btn" onclick="manageTasks()">⚙️ おてつだいを編集</button>
+    <button class="sub-btn" onclick="manageChildren()">👥 子どもの名前・人数</button>
+  </div>
+
+  <div class="child-selector" id="childSelector"></div>
+
+  <div class="header">
+    <div id="currentMonthLabel">今月のごほうび</div>
+    <div><span id="currentChildName" style="font-weight: bold;"></span> さん</div>
+    <div class="total-score"><span id="total">0</span> 円</div>
+  </div>
+
+  <div id="taskList"></div>
+
+  <div class="section-title">📅 月別集計りれき</div>
+  <div class="history-list" id="historyList"></div>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { getFirestore, doc, onSnapshot, setDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+  // Firebaseの設定（ご自身のキーを貼り付けてください）
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT_ID.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  const defaultTasks = [
+    { name: "皿洗い", reward: 50 },
+    { name: "部屋のそうじ", reward: 100 },
+    { name: "ゴミ出し", reward: 30 },
+    { name: "靴そろえ", reward: 20 }
+  ];
+
+  let dbData = { 
+    children: ["たろう", "はなこ"], 
+    tasks: defaultTasks,
+    rewards: {} 
+  };
+  let currentChild = "たろう";
+
+  function getMonthKey() {
+    const now = new Date();
+    return `${now.getFullYear()}年${now.getMonth() + 1}月`;
+  }
+
+  // リアルタイム同期
+  onSnapshot(doc(db, "otetsudai", "shared_data"), (docSnap) => {
+    if (docSnap.exists()) {
+      dbData = docSnap.data();
+      if (!dbData.tasks) dbData.tasks = defaultTasks;
+      if (!dbData.children.includes(currentChild)) {
+        currentChild = dbData.children[0] || "";
+      }
+    } else {
+      setDoc(doc(db, "otetsudai", "shared_data"), dbData);
+    }
+    updateDisplay();
+  });
+
+  function renderChildTabs() {
+    const selectorEl = document.getElementById('childSelector');
+    selectorEl.innerHTML = '';
+    (dbData.children || []).forEach(child => {
+      const btn = document.createElement('button');
+      btn.className = `child-btn ${child === currentChild ? 'active' : ''}`;
+      btn.textContent = child;
+      btn.onclick = () => {
+        currentChild = child;
+        updateDisplay();
+      };
+      selectorEl.appendChild(btn);
+    });
+  }
+
+  function renderTaskList() {
+    const taskListEl = document.getElementById('taskList');
+    taskListEl.innerHTML = '';
+    (dbData.tasks || []).forEach(task => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="task-info">
+          <span class="task-title">${task.name}</span>
+          <span class="task-reward">+${task.reward}円</span>
+        </div>
+        <button class="btn-complete" onclick="addReward(${task.reward})">できた！</button>
+      `;
+      taskListEl.appendChild(card);
+    });
+  }
+
+  function updateDisplay() {
+    const currentMonth = getMonthKey();
+    const currentAmount = (dbData.rewards && dbData.rewards[`${currentChild}_${currentMonth}`]) || 0;
+    
+    document.getElementById('currentMonthLabel').textContent = `${currentMonth} のごほうび`;
+    document.getElementById('currentChildName').textContent = currentChild;
+    document.getElementById('total').textContent = currentAmount.toLocaleString();
+
+    renderChildTabs();
+    renderTaskList();
+    renderHistory();
+  }
+
+  window.addReward = async function(amount) {
+    const currentMonth = getMonthKey();
+    const fieldKey = `rewards.${currentChild}_${currentMonth}`;
+    await updateDoc(doc(db, "otetsudai", "shared_data"), {
+      [fieldKey]: increment(amount)
+    });
+  };
+
+  function renderHistory() {
+    const historyEl = document.getElementById('historyList');
+    historyEl.innerHTML = '';
+    const now = new Date();
+
+    for (let i = 0; i < 6; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const mKey = `${d.getFullYear()}年${d.getMonth() + 1}月`;
+      const amt = (dbData.rewards && dbData.rewards[`${currentChild}_${mKey}`]) || 0;
+
+      if (amt > 0 || i === 0) {
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        item.innerHTML = `
+          <span>${mKey}</span>
+          <span style="font-weight: bold;">${amt.toLocaleString()} 円</span>
+        `;
+        historyEl.appendChild(item);
+      }
+    }
+  }
+
+  // お手伝い項目と金額の編集処理
+  window.manageTasks = async function() {
+    const currentTasksText = (dbData.tasks || []).map(t => `${t.name}:${t.reward}`).join(', ');
+    const input = prompt(
+      "「お手伝い名:金額」の形式でカンマ区切りで入力してください\n例: 皿洗い:50, 風呂掃除:100, 犬の散歩:150", 
+      currentTasksText
+    );
+    
+    if (input !== null) {
+      const newTasks = input.split(',')
+        .map(item => {
+          const [name, reward] = item.split(':').map(s => s.trim());
+          return { name, reward: parseInt(reward) || 0 };
+        })
+        .filter(t => t.name.length > 0);
+
+      if (newTasks.length > 0) {
+        await updateDoc(doc(db, "otetsudai", "shared_data"), {
+          tasks: newTasks
+        });
+      }
+    }
+  };
+
+  window.manageChildren = async function() {
+    const input = prompt("子どもの名前をカンマ（,）区切りで入力してください", (dbData.children || []).join(','));
+    if (input !== null) {
+      const newChildren = input.split(',').map(s => s.trim()).filter(s => s.length > 0);
+      if (newChildren.length > 0) {
+        await updateDoc(doc(db, "otetsudai", "shared_data"), {
+          children: newChildren
+        });
+      }
+    }
+  };
+</script>
+
+</body>
+</html>
