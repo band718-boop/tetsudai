@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>おてつだいノート（共有版）</title>
+  <title>おてつだいノート</title>
   <style>
     :root {
       --primary-color: #ff922b;
@@ -161,14 +161,14 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
   import { getFirestore, doc, onSnapshot, setDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-  // Firebaseの設定（ご自身のキーを貼り付けてください）
+  // Firebaseの設定（自動設定済み）
   const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_PROJECT_ID.appspot.com",
-    messagingSenderId: "YOUR_SENDER_ID",
-    appId: "YOUR_APP_ID"
+    apiKey: "AIzaSyA-rHOoThWH4YeN9JHVUL5h_3oKm22atoI",
+    authDomain: "otetudai-app-52da3.firebaseapp.com",
+    projectId: "otetudai-app-52da3",
+    storageBucket: "otetudai-app-52da3.firebasestorage.app",
+    messagingSenderId: "191359204873",
+    appId: "1:191359204873:web:c1d8559eed05beae9242d8"
   };
 
   const app = initializeApp(firebaseConfig);
